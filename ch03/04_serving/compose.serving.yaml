@@ -1,0 +1,23 @@
+# 3.2절의 compose.yaml 에 아래 서비스를 추가한다
+services:
+  serving:
+    build: ./serving            # 이 폴더의 Dockerfile 로 이미지를 만든다
+    container_name: serving
+    ports:
+      - "8000:8000"
+    networks: [obs-net]
+    restart: unless-stopped
+
+  loadgen:                      # 1초마다 요청을 보내는 실습용 생성기
+    image: alpine/curl:latest
+    depends_on: [serving]
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          curl -s -o /dev/null http://serving:8000/v1/chat
+          sleep 1
+        done
+    networks: [obs-net]
+    restart: unless-stopped

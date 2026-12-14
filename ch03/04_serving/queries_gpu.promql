@@ -1,0 +1,14 @@
+# GPU 카드별 사용률 (퍼센트)
+DCGM_FI_DEV_GPU_UTIL
+
+# GPU 메모리 사용률 (퍼센트)
+DCGM_FI_DEV_FB_USED
+  / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE) * 100
+
+# 온도 최댓값 / 전력 합계 / 놀고 있는 카드 찾기
+max(DCGM_FI_DEV_GPU_TEMP)
+sum(DCGM_FI_DEV_POWER_USAGE)
+avg_over_time(DCGM_FI_DEV_GPU_UTIL[1h]) < 20
+
+# 스로틀링 의심: 온도는 높은데 클럭이 떨어진 경우
+DCGM_FI_DEV_GPU_TEMP > 83 and DCGM_FI_DEV_SM_CLOCK < 1200

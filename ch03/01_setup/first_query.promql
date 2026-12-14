@@ -1,0 +1,5 @@
+# 지금 쓰고 있는 메모리 (바이트)
+node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes
+
+# CPU 사용률 (퍼센트) — idle 이 아닌 비율
+100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)

@@ -1,0 +1,15 @@
+# 대시보드 JSON 파일을 자동으로 읽어 들이는 설정
+apiVersion: 1
+
+providers:
+  - name: ai-infra-dashboards   # 이 공급자의 이름(자유)
+    orgId: 1
+    folder: "AI 인프라"          # 대시보드를 넣을 폴더 이름
+    folderUid: ai-infra
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true        # 화면에서 수정 허용
+    updateIntervalSeconds: 30   # 30초마다 폴더를 다시 확인
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

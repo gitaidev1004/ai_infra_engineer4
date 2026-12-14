@@ -1,0 +1,13 @@
+# 가동 시간 (초) — Unit 을 seconds 로 두면 "17일"처럼 보인다
+time() - node_boot_time_seconds{instance="$instance"}
+
+# CPU 사용률 (퍼센트)
+100 - (avg(rate(
+    node_cpu_seconds_total{mode="idle", instance="$instance"}[5m]
+  )) * 100)
+
+# 가장 많이 찬 파일시스템의 사용률 (퍼센트)
+max(100 - (node_filesystem_avail_bytes{
+             instance="$instance", fstype!~"tmpfs"}
+           / node_filesystem_size_bytes{
+             instance="$instance", fstype!~"tmpfs"} * 100))

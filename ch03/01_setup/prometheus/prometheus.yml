@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s          # 기본 수집 주기
+  evaluation_interval: 15s      # 규칙 평가 주기
+  external_labels:
+    cluster: ai-lab
+scrape_configs:
+  - job_name: prometheus        # 자기 자신의 상태
+    static_configs: [{ targets: ["localhost:9090"] }]
+  - job_name: node-exporter     # 서버 자원
+    static_configs:
+      - targets: ["node-exporter:9100"]
+        labels:
+          instance: ai-gpu-01
+  - job_name: grafana           # Grafana 내부 지표
+    static_configs:
+      - targets: ["grafana:3000"]

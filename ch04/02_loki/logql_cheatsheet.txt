@@ -1,0 +1,26 @@
+# ── 1. 기본 조회 ────────────────────────────────
+{container="ai-infer"}                     # 특정 컨테이너 전체
+{container=~"ai-.*"}                       # 정규식으로 여러 개
+{job="docker", container!="grafana"}       # 하나를 빼고 보기
+
+# ── 2. 글자로 걸러 내기 ────────────────────────
+{container="ai-infer"} |= "error" != "healthz"
+{container="gpu-worker"} |~ "Xid [0-9]+"
+
+# ── 3. JSON 로그 다루기 ────────────────────────
+{container="ai-infer"} | json | level="ERROR"
+{container="ai-infer"} | json | latency_ms > 3000
+{container="ai-infer"} | json
+  | line_format "{{.ts}} {{.level}} {{.latency_ms}}ms {{.msg}}"
+
+# ── 4. 숫자로 집계하기 ─────────────────────────
+rate({container="ai-infer"}[5m])                    # 초당 발생 건수
+sum(count_over_time({container="ai-infer"} |= "ERROR" [5m]))
+sum by (container) (rate({job="docker"} |= "ERROR" [5m]))
+quantile_over_time(0.95,
+  {container="ai-infer"} | json | unwrap latency_ms [5m])
+
+# ── 5. 운영에서 바로 쓰는 질의 ─────────────────
+sum(rate({container="ai-gateway"} |= " 500 " [5m]))   # 오류율
+  / sum(rate({container="ai-gateway"}[5m]))
+topk(5, sum by (container) (rate({job="docker"}[5m])))

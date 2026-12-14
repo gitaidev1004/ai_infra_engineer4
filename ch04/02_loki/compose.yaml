@@ -1,0 +1,46 @@
+# 로그와 추적을 한 번에 띄우는 실습 환경 — docker compose up -d
+services:
+  loki:                                # 로그 저장소
+    image: grafana/loki:3.4.2
+    container_name: loki
+    command: -config.file=/etc/loki/loki-config.yaml
+    ports:
+      - "3100:3100"                    # 왼쪽이 내 PC, 오른쪽이 컨테이너
+    volumes:
+      - ./loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - loki-data:/loki                # 로그 덩어리가 쌓이는 곳
+
+  alloy:                               # 로그 수집 에이전트
+    image: grafana/alloy:v1.6.1
+    container_name: alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    ports:
+      - "12345:12345"                  # Alloy 자체 상태 화면
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+  jaeger:                              # 분산 추적 저장소 + 화면
+    image: jaegertracing/all-in-one:1.65.0
+    container_name: jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"   # OTLP 수신 창구를 연다
+    ports:
+      - "16686:16686"                  # Jaeger 웹 화면
+      - "4317:4317"                    # OTLP gRPC
+      - "4318:4318"                    # OTLP HTTP
+  grafana:                             # 로그와 추적을 함께 보는 화면
+    image: grafana/grafana:11.5.1
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    ports:
+      - "3000:3000"
+    depends_on: [loki, jaeger]
+
+volumes:
+  loki-data:

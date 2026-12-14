@@ -1,0 +1,4 @@
+# 분 시 일 월 요일   실행할 명령
+  0  7  *  *  *     /usr/bin/python3 /home/aiops/ch05/05_auto/checklist.py 일간
+  0  8  *  *  1     /usr/bin/python3 /home/aiops/ch05/05_auto/checklist.py 주간
+  0  9  1  *  *     /usr/bin/python3 /home/aiops/ch05/05_auto/checklist.py 월간

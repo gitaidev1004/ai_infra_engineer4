@@ -1,0 +1,13 @@
+  ai-api:
+    build: ../02_ai_api        # Dockerfile이 있는 폴더
+    container_name: ai-api
+    ports:
+      - "8000:8000"
+    networks:
+      - obs-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3

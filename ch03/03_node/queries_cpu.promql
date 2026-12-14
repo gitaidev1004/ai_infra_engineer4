@@ -1,0 +1,13 @@
+# 1단계: 1분 동안 idle 이 초당 얼마나 늘었는지 (0~1)
+rate(node_cpu_seconds_total{mode="idle"}[1m])
+
+# 2단계: 퍼센트로 바꾸고 100에서 빼면 "일한 비율"
+100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)
+
+# 서버별로 나누어 보기
+100 - (avg by (instance) (
+         rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+
+# I/O 대기 비율 / 부하 평균
+avg(rate(node_cpu_seconds_total{mode="iowait"}[5m])) * 100
+node_load1

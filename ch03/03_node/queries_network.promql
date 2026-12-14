@@ -1,0 +1,12 @@
+# 받는 속도 / 보내는 속도 — 가상 인터페이스는 제외
+rate(node_network_receive_bytes_total{
+       device!~"lo|veth.*|docker.*"}[5m])
+rate(node_network_transmit_bytes_total{
+       device!~"lo|veth.*|docker.*"}[5m])
+
+# 한 패널에 그릴 때: 보내는 쪽을 음수로 (위아래로 갈라진다)
+- rate(node_network_transmit_bytes_total{device="eth0"}[5m])
+
+# 버려진 패킷과 TCP 재전송 (0이 아니면 문제)
+rate(node_network_receive_drop_total{device!~"lo"}[5m])
+rate(node_netstat_Tcp_RetransSegs[5m])

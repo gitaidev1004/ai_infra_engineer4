@@ -1,0 +1,14 @@
+# 전체 요청 속도 (초당 건수)
+sum(rate(http_requests_total[1m]))
+
+# 엔드포인트별 / 상태 코드별 요청 속도
+sum by (endpoint) (rate(http_requests_total[1m]))
+sum by (status) (rate(http_requests_total[1m]))
+
+# 상위 3개 엔드포인트 / 지금 처리 중인 요청 수
+topk(3, sum by (endpoint) (rate(http_requests_total[5m])))
+http_requests_inflight
+
+# 어제 같은 시각과 비교 (1보다 크면 어제보다 많다)
+sum(rate(http_requests_total[5m]))
+  / sum(rate(http_requests_total[5m] offset 1d))

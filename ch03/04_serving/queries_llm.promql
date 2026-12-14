@@ -1,0 +1,12 @@
+# 첫 토큰 지연 p95 (초)
+histogram_quantile(0.95,
+  sum by (le) (rate(llm_time_to_first_token_seconds_bucket[5m])))
+
+# 초당 생성 토큰 수 (TPS) / 대기 큐 길이
+sum(rate(llm_generated_tokens_total[1m]))
+llm_queue_length
+
+# 토큰당 지연 (TPOT, 초) = (전체 시간 - 첫 토큰 시간) ÷ 토큰 수
+(rate(http_request_duration_seconds_sum{endpoint="/v1/chat"}[5m])
+   - rate(llm_time_to_first_token_seconds_sum[5m]))
+  / rate(llm_generated_tokens_total[5m])

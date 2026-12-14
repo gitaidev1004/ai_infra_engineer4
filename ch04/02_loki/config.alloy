@@ -1,0 +1,56 @@
+// ① 지금 떠 있는 도커 컨테이너 목록을 찾아낸다
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "10s"   // 10초마다 목록을 새로 확인한다
+}
+
+// ② 컨테이너 이름을 보기 좋은 라벨로 다듬는다
+discovery.relabel "tidy" {
+  targets = discovery.docker.containers.targets
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"      // 맨 앞의 슬래시를 떼어 낸다
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_app"]
+    target_label  = "app"
+  }
+}
+
+// ③ 컨테이너의 표준 출력을 한 줄씩 읽는다
+loki.source.docker "collect" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.tidy.output
+  labels     = { job = "docker" }
+  forward_to = [loki.process.shape.receiver]
+}
+
+// ④ 읽은 줄을 가공하고 라벨을 붙인다
+loki.process "shape" {
+  forward_to = [loki.write.central.receiver]
+
+  stage.drop {                 // 헬스 체크 성공 줄은 버린다
+    expression          = ".*GET /healthz.*200.*"
+    drop_counter_reason = "healthz"
+  }
+
+  stage.json {                 // JSON 로그에서 항목을 꺼낸다
+    expressions = { level = "level", trace_id = "trace_id" }
+  }
+
+  stage.labels {               // 꺼낸 값 중 level만 라벨로 올린다
+    values = { level = "level" }
+  }
+
+  stage.multiline {            // 여러 줄 호출 추적을 한 덩어리로
+    firstline     = "^\\d{4}-\\d{2}-\\d{2}"
+    max_wait_time = "3s"
+  }
+}
+
+// ⑤ Loki로 밀어 넣는다
+loki.write "central" {
+  endpoint { url = "http://loki:3100/loki/api/v1/push" }
+  external_labels = { env = "dev" }   // 모든 줄에 붙는 공통 라벨
+}

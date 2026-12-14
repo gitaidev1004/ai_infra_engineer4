@@ -1,0 +1,1454 @@
+AI 서비스 관측성, SRE 및 AIOps 운영 자동화 (VOL.4) — 교재에 나오는 터미널 명령 모음
+============================================================
+
+[터미널(명령 프롬프트)]
+user@ubuntu:~$ cat /proc/loadavg
+0.52 0.44 0.39 2/431 18204
+
+user@ubuntu:~$ head -n 3 /proc/meminfo
+MemTotal:        8215704 kB
+MemFree:         5932108 kB
+MemAvailable:    7384512 kB
+
+user@ubuntu:~$ head -n 1 /proc/stat
+cpu  482913 1204 128455 9382017 6621 0 3182 0 0 0
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/02_metrics/metric_types.py
+[Counter]   http_requests_total = 500
+[Gauge]     process_memory_bytes = 432.9 MB
+[Histogram] http_latency_seconds
+   <= 0.10s :   18  ####
+   <= 0.25s :   51  ############
+   <= 0.50s :   78  ###################
+   <= 1.00s :  145  ####################################
+   <= 2.50s :  208  ####################################################
+   >  2.50s :    0
+   평균      : 0.888s  (관측 500건)
+
+[터미널(명령 프롬프트)]
+user@ubuntu:~$ nproc
+8
+
+user@ubuntu:~$ cat /proc/loadavg
+1.92 1.44 0.98 3/431 18204
+
+user@ubuntu:~$ free -h
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       1.4Gi       4.1Gi        12Mi       2.3Gi       6.2Gi
+Swap:          2.0Gi          0B       2.0Gi
+
+[터미널(명령 프롬프트)]
+user@ubuntu:~$ df -h /
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdc        252G   13G  227G   6% /
+
+user@ubuntu:~$ df -i /
+Filesystem       Inodes  IUsed    IFree IUse% Mounted on
+/dev/sdc       16777216 228314 16548902    2% /
+
+user@ubuntu:~$ cat /proc/net/dev | head -n 4
+Inter-|   Receive                      |  Transmit
+ face |bytes    packets errs drop fifo |bytes    packets errs drop
+    lo: 184203     1842    0    0    0   184203     1842    0    0
+  eth0: 9382017    48219    0    0    0  2841905    31204    0    0
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/03_core/percentile.py
+표본 개수 : 1000 건
+----------------------------------
+평균      :  0.428 초
+p50       :  0.329 초
+p90       :  0.519 초
+p95       :  0.542 초
+p99       :  4.284 초
+p99.9     :  5.750 초
+----------------------------------
+1초를 넘긴 요청 : 33건 (3.3%)
+가장 느린 요청  : 5.981 초
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/03_core/error_rate.py
+상태코드별 건수
+------------------------------------
+  200  :    6 건
+  404  :    1 건
+  429  :    1 건
+  500  :    1 건
+  503  :    1 건
+------------------------------------
+전체 요청      : 10 건
+5xx 오류율     : 20.0 %  (서비스 책임)
+4xx 비율       : 20.0 %  (요청 쪽 문제)
+------------------------------------
+경로별 5xx 오류율
+  /v1/chat      28.6 %   (7건 중 2건)
+  /v1/embed      0.0 %   (1건 중 0건)
+  /v1/health     0.0 %   (1건 중 0건)
+  /v1/models     0.0 %   (1건 중 0건)
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/03_core/availability.py
+장애 내역
+----------------------------------------------------
+2026-03-04 02:10   13.0분  추론 서버 OOM 재시작
+2026-03-11 14:02    7.5분  모델 교체 중 응답 지연
+2026-03-23 09:41    5.0분  네트워크 스위치 장애
+----------------------------------------------------
+전체 시간   : 44,640 분
+중단 시간   : 25.5 분
+가용률      : 99.9429 %
+목표 99.9% 의 허용 중단 : 44.6 분
+남은 오류 예산            : 19.1 분
+판정 : 목표 달성
+
+[터미널(명령 프롬프트)]
+user@gpu-01:~$ nvidia-smi --query-gpu=index,utilization.gpu,memory.used,memory.total --format=csv
+index, utilization.gpu [%], memory.used [MiB], memory.total [MiB]
+0, 94 %, 21504 MiB, 24576 MiB
+1, 0 %, 20480 MiB, 24576 MiB
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/04_model/gpu_report.py
+[GPU 0]
+  사용률 평균 :  58.8 %   (최저 3 % / 최고 97 %)
+  메모리      : 21,504 / 24,576 MB  (87.5 %)
+  판정        : 정상 가동 (여유 없음)
+
+[GPU 1]
+  사용률 평균 :   0.6 %   (최저 0 % / 최고 2 %)
+  메모리      : 20,480 / 24,576 MB  (83.3 %)
+  판정        : 메모리만 점유 — 낭비 의심
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/04_model/token_metrics.py
+  요청     입력     출력    TTFT     TPOT     출력TPS
+----------------------------------------------
+   1    312    180   0.21s   26.3ms     38.0
+   2   1540    420   0.86s   27.6ms     36.3
+   3     95     60   0.11s   26.8ms     37.3
+   4    640    256   0.38s   26.1ms     38.4
+   5    210    512   0.17s   25.8ms     38.7
+   6   3200    128   1.74s   29.1ms     34.4
+----------------------------------------------
+평균 TTFT        : 0.58 초
+평균 TPOT        : 26.9 ms/token
+평균 출력 TPS    : 37.2 token/s
+총 처리 토큰     : 입력 5,997 + 출력 1,556 = 7,553
+전체 토큰 처리량 : 167.8 token/s
+TTFT가 가장 나쁜 요청 : 6번 (입력 3,200 토큰 → 1.74초)
+
+[터미널(명령 프롬프트)]
+PS D:\ai_obs> python ch01/05_design/retention_calc.py
+시계열 개수 : 40,000 개
+한 점의 크기 : 2.0 바이트 (압축 후 기준)
+========================================================
+계층                간격      보관          점 개수          용량
+--------------------------------------------------------
+원본(raw)          15s     15일 3,456,000,000      6.4 GB
+1차 축약           300s     90일 1,036,800,000      1.9 GB
+2차 축약          3600s    395일   379,200,000    723.3 MB
+--------------------------------------------------------
+합계                                              9.1 GB
+
+여유분 30%를 더한 실제 준비 용량 : 11.8 GB
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> curl http://localhost:9100/metrics
+# HELP node_cpu_seconds_total Seconds the CPUs spent in each mode.
+# TYPE node_cpu_seconds_total counter
+node_cpu_seconds_total{cpu="0",mode="idle"} 88312.41
+node_cpu_seconds_total{cpu="0",mode="system"} 1842.07
+node_cpu_seconds_total{cpu="0",mode="user"} 9104.55
+# HELP node_memory_MemTotal_bytes Memory information field MemTotal_bytes.
+# TYPE node_memory_MemTotal_bytes gauge
+node_memory_MemTotal_bytes 1.6777216e+10
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker --version
+Docker version 27.3.1, build ce12230
+
+PS D:\ai_observability> docker compose version
+Docker Compose version v2.31.0
+
+PS D:\ai_observability> docker info --format "{{.ServerVersion}}"
+27.3.1
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> cd ch02\01_prometheus
+
+PS ...\01_prometheus> docker compose up -d
+[+] Running 9/9
+ ✔ prometheus Pulled                                     24.1s
+ ✔ Network 01_prometheus_default  Created                 0.1s
+ ✔ Container prometheus           Started                 0.8s
+
+PS ...\01_prometheus> docker compose ps
+NAME         IMAGE                      STATUS          PORTS
+prometheus   prom/prometheus:v2.54.1    Up 12 seconds   0.0.0.0:9090->9090/tcp
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> curl http://localhost:9090/-/healthy
+Prometheus Server is Healthy.
+
+PS ...\01_prometheus> curl http://localhost:9090/-/ready
+Prometheus Server is Ready.
+
+PS ...\01_prometheus> curl http://localhost:9090/metrics | Select-Object -First 3
+# HELP go_gc_duration_seconds A summary of the wall-time pause durations.
+# TYPE go_gc_duration_seconds summary
+go_gc_duration_seconds{quantile="0"} 1.0041e-05
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> docker compose down
+ ✔ Container prometheus              Removed      0.5s
+ ✔ Network 01_prometheus_default     Removed      0.2s
+
+PS ...\01_prometheus> docker compose up -d
+[+] Running 4/4
+ ✔ Network 01_prometheus_obs-net   Created        0.1s
+ ✔ Volume "01_prometheus_prom-data" Created       0.0s
+ ✔ Container node-exporter         Started        0.7s
+ ✔ Container prometheus            Started        0.9s
+
+PS ...\01_prometheus> docker compose logs prometheus --tail 6
+prometheus  | level=info msg="Starting Prometheus Server" version=2.54.1
+prometheus  | level=info msg="Loading configuration file" filename=/etc/prometheus/prometheus.yml
+prometheus  | level=info msg="Server is ready to receive web requests."
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> docker compose restart prometheus
+ ✔ Container prometheus  Started                      1.1s
+
+PS ...\01_prometheus> curl -Method POST http://localhost:9090/-/reload
+
+PS ...\01_prometheus> curl http://localhost:9090/api/v1/targets | ConvertFrom-Json | Select -Expand data
+activeTargets  : {@{discoveredLabels=...; labels=...; health=up},
+                  @{discoveredLabels=...; labels=...; health=up}}
+droppedTargets : {}
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> curl http://localhost:9100/metrics | Select-String "^node_" | Measure-Object -Line
+
+Lines Words Characters Property
+----- ----- ---------- --------
+  847
+
+PS ...\01_prometheus> curl http://localhost:9100/metrics | Select-String "node_cpu_seconds_total" | Select -First 4
+
+# HELP node_cpu_seconds_total Seconds the CPUs spent in each mode.
+# TYPE node_cpu_seconds_total counter
+node_cpu_seconds_total{cpu="0",mode="idle"} 88312.41
+node_cpu_seconds_total{cpu="0",mode="iowait"} 331.08
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> curl http://localhost:9100/metrics | Select-String "MemTotal_bytes|MemAvailable_bytes|MemFree_bytes"
+
+# HELP node_memory_MemAvailable_bytes Memory information field MemAvailable_bytes.
+# TYPE node_memory_MemAvailable_bytes gauge
+node_memory_MemAvailable_bytes 1.1534336e+10
+node_memory_MemFree_bytes 2.684354e+09
+node_memory_MemTotal_bytes 1.6777216e+10
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> curl "http://localhost:9090/api/v1/query?query=up" | ConvertFrom-Json | Select -Expand data | Select -Expand result
+
+metric                                              value
+------                                              -----
+@{__name__=up; instance=localhost:9090; job=...}     {1764651600, 1}
+@{__name__=up; instance=node-exporter:9100; job=...} {1764651600, 1}
+
+PS ...\01_prometheus> curl "http://localhost:9090/api/v1/label/__name__/values" | ConvertFrom-Json | Select -Expand data | Measure-Object
+
+Count : 1143
+
+[터미널(명령 프롬프트)]
+node_cpu_seconds_total
+
+[터미널(명령 프롬프트)]
+node_cpu_seconds_total{cpu="0", mode="idle"}
+
+[터미널(명령 프롬프트)]
+node_cpu_seconds_total{mode=~"user|system"}
+
+[터미널(명령 프롬프트)]
+node_cpu_seconds_total{mode="idle"}
+
+{__name__="node_cpu_seconds_total", mode="idle"}
+
+[터미널(명령 프롬프트)]
+{__name__=~"node_memory_.*"}
+
+[터미널(명령 프롬프트)]
+node_memory_MemAvailable_bytes / 1024 / 1024 / 1024
+
+[터미널(명령 프롬프트)]
+node_memory_MemAvailable_bytes < 2 * 1024 * 1024 * 1024
+
+[터미널(명령 프롬프트)]
+node_cpu_seconds_total{cpu="0", mode="idle"}[1m]
+
+[터미널(명령 프롬프트)]
+min_over_time(node_memory_MemAvailable_bytes[1h]) / 1024 / 1024 / 1024
+
+[터미널(명령 프롬프트)]
+rate(prometheus_tsdb_head_samples_appended_total[5m])
+
+[터미널(명령 프롬프트)]
+increase(prometheus_http_requests_total[1h])
+
+[터미널(명령 프롬프트)]
+sum(rate(node_cpu_seconds_total{mode="idle"}[5m]))
+
+[터미널(명령 프롬프트)]
+sum by(mode) (rate(node_cpu_seconds_total[5m]))
+
+[터미널(명령 프롬프트)]
+100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+
+[터미널(명령 프롬프트)]
+topk(3, 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+
+[터미널(명령 프롬프트)]
+count by(job) (up)
+
+sum by(job) (up)
+
+[터미널(명령 프롬프트)]
+(100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+  -
+(100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m] offset 1h)) * 100)
+
+[터미널(명령 프롬프트)]
+sum(rate(prometheus_http_requests_total[5m]))
+  /
+sum(rate(prometheus_http_requests_total[5m] offset 1d))
+
+[터미널(명령 프롬프트)]
+max_over_time(
+  (100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)[24h:5m]
+)
+
+[터미널(명령 프롬프트)]
+predict_linear(node_filesystem_avail_bytes{mountpoint="/"}[6h], 4 * 3600) < 0
+
+[터미널(명령 프롬프트)]
+deriv(node_memory_MemAvailable_bytes[30m])
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> python -m venv .venv
+
+PS D:\ai_observability> .\.venv\Scripts\Activate.ps1
+
+(.venv) PS D:\ai_observability> pip install fastapi uvicorn prometheus-client
+Collecting fastapi
+  Downloading fastapi-0.115.6-py3-none-any.whl (94 kB)
+Collecting prometheus-client
+  Downloading prometheus_client-0.21.1-py3-none-any.whl (54 kB)
+Successfully installed fastapi-0.115.6 prometheus-client-0.21.1 uvicorn-0.34.0
+
+[터미널(명령 프롬프트)]
+(.venv) PS ...\02_ai_api> uvicorn app.main:app --port 8000
+INFO:     Started server process [14820]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+(새 터미널에서)
+PS ...\02_ai_api> curl -Method POST http://localhost:8000/predict -Body '{"text":"안녕하세요 반갑습니다"}' -ContentType "application/json"
+
+model            tokens latency_seconds
+-----            ------ ---------------
+demo-llm-7b           6           0.412
+
+[터미널(명령 프롬프트)]
+PS ...\02_ai_api> curl http://localhost:8000/metrics | Select-String "ai_requests_total"
+
+# HELP ai_requests_total AI API로 들어온 총 요청 수
+# TYPE ai_requests_total counter
+ai_requests_total{endpoint="/predict",method="POST",status="200"} 3.0
+ai_requests_total{endpoint="/predict",method="POST",status="500"} 1.0
+ai_requests_total{endpoint="/healthz",method="GET",status="200"} 12.0
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> docker compose up -d --build
+[+] Building 18.4s (11/11) FINISHED
+ => [ai-api 5/5] COPY app ./app                            0.1s
+ => exporting to image                                     1.2s
+[+] Running 3/3
+ ✔ Container node-exporter  Running                        0.0s
+ ✔ Container ai-api         Started                        1.1s
+ ✔ Container prometheus     Started                        0.9s
+
+PS ...\01_prometheus> curl http://localhost:9090/api/v1/targets | ConvertFrom-Json | Select -Expand data | Select -Expand activeTargets | Select scrapeUrl, health
+
+scrapeUrl                            health
+---------                            ------
+http://localhost:9090/metrics        up
+http://node-exporter:9100/metrics    up
+http://ai-api:8000/metrics           up
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> 1..200 | ForEach-Object {
+>>   curl -Method POST http://localhost:8000/predict `
+>>     -Body '{"text":"테스트 문장입니다"}' `
+>>     -ContentType "application/json" | Out-Null
+>> }
+
+PS ...\01_prometheus> curl http://localhost:8000/metrics | Select-String "^ai_requests_total"
+
+ai_requests_total{endpoint="/predict",method="POST",status="200"} 190.0
+ai_requests_total{endpoint="/predict",method="POST",status="500"} 10.0
+
+[터미널(명령 프롬프트)]
+sum(rate(ai_requests_total[1m]))
+
+[터미널(명령 프롬프트)]
+sum by(endpoint) (rate(ai_requests_total[1m]))
+
+[터미널(명령 프롬프트)]
+PS ...\01_prometheus> curl http://localhost:8000/metrics | Select-String "ai_request_duration_seconds"
+
+# TYPE ai_request_duration_seconds histogram
+ai_request_duration_seconds_bucket{endpoint="/predict",le="0.05"} 0.0
+ai_request_duration_seconds_bucket{endpoint="/predict",le="0.1"} 14.0
+ai_request_duration_seconds_bucket{endpoint="/predict",le="0.25"} 66.0
+ai_request_duration_seconds_bucket{endpoint="/predict",le="0.5"} 126.0
+ai_request_duration_seconds_bucket{endpoint="/predict",le="1.0"} 200.0
+ai_request_duration_seconds_bucket{endpoint="/predict",le="+Inf"} 200.0
+ai_request_duration_seconds_sum{endpoint="/predict"} 85.142
+ai_request_duration_seconds_count{endpoint="/predict"} 200.0
+
+[터미널(명령 프롬프트)]
+histogram_quantile(0.95,
+  sum by(le) (rate(ai_request_duration_seconds_bucket[5m]))
+)
+
+[터미널(명령 프롬프트)]
+histogram_quantile(0.50,
+  sum by(le, endpoint) (rate(ai_request_duration_seconds_bucket[5m]))
+)
+
+histogram_quantile(0.99,
+  sum by(le, endpoint) (rate(ai_request_duration_seconds_bucket[5m]))
+)
+
+[터미널(명령 프롬프트)]
+sum(rate(ai_requests_total{status=~"5.."}[5m]))
+  /
+sum(rate(ai_requests_total[5m]))
+  * 100
+
+[터미널(명령 프롬프트)]
+sum by(status) (rate(ai_requests_total[5m]))
+
+[터미널(명령 프롬프트)]
+(
+  sum(rate(ai_requests_total{status=~"5.."}[5m]))
+  or
+  vector(0)
+)
+/
+sum(rate(ai_requests_total[5m]))
+* 100
+
+[터미널(명령 프롬프트)]
+sum by(endpoint) (rate(ai_requests_total{status=~"5.."}[5m]))
+  /
+sum by(endpoint) (rate(ai_requests_total[5m]))
+  * 100
+
+[터미널(명령 프롬프트)]
+D:\ai_observability
+├─ compose.yaml                ← 컨테이너 3개를 정의
+├─ prometheus\
+│   └─ prometheus.yml          ← 무엇을 수집할지 적는 파일
+└─ grafana\
+    ├─ provisioning\
+    │   ├─ datasources\        ← 데이터 소스 자동 등록
+    │   └─ dashboards\         ← 대시보드 공급자 설정
+    └─ dashboards\             ← 대시보드 JSON 파일
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose up -d
+[+] Running 8/8
+ - Network ai_observability_obs-net       Created      0.1s
+ - prom/prometheus:v2.55.1    Pulled                  24.6s
+ - grafana/grafana:11.4.0     Pulled                  38.9s
+ - Container prometheus       Started                  1.4s
+ - Container grafana          Started                  2.1s
+
+PS D:\ai_observability> docker compose ps
+NAME            STATUS         PORTS
+grafana         Up 38 seconds  0.0.0.0:3000->3000/tcp
+node-exporter   Up 39 seconds  0.0.0.0:9100->9100/tcp
+prometheus      Up 39 seconds  0.0.0.0:9090->9090/tcp
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> curl http://localhost:9100/metrics
+# HELP node_cpu_seconds_total Seconds the CPUs spent in each mode.
+# TYPE node_cpu_seconds_total counter
+node_cpu_seconds_total{cpu="0",mode="idle"} 283451.26
+node_cpu_seconds_total{cpu="0",mode="user"} 5120.87
+# TYPE node_memory_MemTotal_bytes gauge
+node_memory_MemTotal_bytes 3.3554432e+10
+node_filesystem_avail_bytes{mountpoint="/"} 4.2949673e+10
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose logs grafana --tail 10
+grafana | logger=migrator level=info msg="migrations completed"
+grafana | logger=http.server level=info
+grafana |   msg="HTTP Server Listen" address=[::]:3000 protocol=http
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose up -d
+[+] Running 3/3
+ - Container prometheus     Running              0.0s
+ - Container grafana        Recreated            1.8s
+
+PS D:\ai_observability> docker compose logs grafana | findstr provisioning
+grafana | logger=provisioning.datasources level=info
+grafana |   msg="inserting datasource from configuration"
+grafana |   name=Prometheus uid=prom-main
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose logs grafana --tail 4
+grafana | logger=provisioning.dashboard type=file
+grafana |   name=ai-infra-dashboards level=info
+grafana | logger=provisioning.dashboard level=info
+grafana |   msg="finished to provision dashboards"
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker system df
+TYPE            TOTAL   ACTIVE   SIZE      RECLAIMABLE
+Images          14      3        8.421GB   6.118GB (72%)
+Containers      3       3        128.4MB   0B (0%)
+Local Volumes   2       2        1.204GB   0B (0%)
+Build Cache     42      0        3.882GB   3.882GB
+
+PS D:\ai_observability> docker system prune -a
+WARNING! This will remove all unused images and containers.
+Are you sure you want to continue? [y/N] y
+Total reclaimed space: 9.98GB
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose down
+[+] Running 4/4
+ - Container grafana        Removed              1.2s
+ - Container prometheus     Removed              1.1s
+
+PS D:\ai_observability> docker compose up -d
+[+] Running 6/6
+ - Container prometheus       Started           1.3s
+ - Container grafana          Started           2.0s
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose up -d --build
+[+] Building 48.2s (8/8) FINISHED
+[+] Running 6/6
+ - Container serving        Started                   1.6s
+ - Container loadgen        Started                   1.7s
+
+PS D:\ai_observability> curl http://localhost:8000/metrics
+http_requests_total{endpoint="/v1/chat",method="GET",status="200"} 142.0
+http_requests_total{endpoint="/v1/chat",method="GET",status="500"} 3.0
+http_requests_total{endpoint="/v1/embed",method="GET",status="200"} 139.0
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> dir grafana\dashboards
+Mode     LastWriteTime        Length Name
+----     -------------        ------ ----
+-a---    2026-03-11  14:02      4821 ai-node-basic.json
+-a---    2026-03-11  15:18     11204 ai-node-overview.json
+-a---    2026-03-11  16:44     14937 ai-model-serving.json
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose restart grafana
+ - Container grafana  Started                        2.4s
+
+PS D:\ai_observability> docker compose logs grafana | findstr alerting
+grafana | logger=provisioning.alerting level=info
+grafana |   msg="finished to provision alerting"
+grafana | logger=ngalert.scheduler level=info
+grafana |   msg="Scheduling alert rule" uid=cpu-high-01 interval=60
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose logs grafana | findstr smtp
+grafana | logger=notifications level=error
+grafana |   msg="Failed to send notification"
+grafana |   error="dial tcp: connect: connection refused"
+
+PS D:\ai_observability> docker compose exec grafana ping -c 2 smtp.gmail.com
+64 bytes from 142.250.207.69: seq=0 ttl=117 time=32.481 ms
+64 bytes from 142.250.207.69: seq=1 ttl=117 time=31.902 ms
+
+[터미널(명령 프롬프트)]
+PS D:\ai_observability> docker compose up -d
+ - Container alert-hook     Started                  1.3s
+ - Container grafana        Recreated                2.1s
+
+PS D:\ai_observability> docker compose logs -f alert-hook
+alert-hook | INFO:     Uvicorn running on http://0.0.0.0:8080
+alert-hook | 2026-03-11 14:27:35  [주의] [FIRING] AI 서버 CPU 사용률 높음
+alert-hook |   | 서버=ai-gpu-01 | CPU 사용률 80% 초과 | 값(B=93.4, C=1)
+alert-hook | 2026-03-11 14:33:12  [긴급] [FIRING] AI 서버 메모리 여유 부족
+alert-hook |   | 서버=ai-gpu-01 | 여유 2GiB 미만 | 값(B=1.7, C=1)
+alert-hook |    → 긴급: 당직자 호출 절차를 시작한다
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> python --version
+Python 3.13.1
+
+PS D:\ai_infra> docker version --format "{{.Server.Version}}"
+27.4.0
+
+PS D:\ai_infra> docker compose version
+Docker Compose version v2.32.1
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> cd ch04\02_loki
+PS D:\ai_infra\ch04\02_loki> docker compose up -d
+[+] Running 6/6
+ ✔ Network 02_loki_default      Created                         0.1s
+ ✔ Volume "02_loki_loki-data"   Created                         0.0s
+ ✔ Container loki               Started                         1.4s
+ ✔ Container jaeger · alloy · grafana   Started                 2.3s
+
+PS D:\ai_infra\ch04\02_loki> docker compose ps --format "table {{.Name}}\t{{.Status}}"
+NAME      STATUS
+alloy     Up 2 minutes
+grafana   Up 2 minutes
+jaeger    Up 2 minutes
+loki      Up 2 minutes
+
+[터미널(명령 프롬프트)]
+PS D:\...\02_loki> curl.exe http://localhost:3100/ready
+ready
+
+PS D:\...\02_loki> curl.exe -s http://localhost:3100/loki/api/v1/labels
+{"status":"success","data":["app","container","env","job","level"]}
+
+[터미널(명령 프롬프트)]
+PS D:\...\02_loki> curl.exe -s -G http://localhost:3100/loki/api/v1/query_range `
+>>   --data-urlencode 'query={container="grafana"}' `
+>>   --data-urlencode "limit=2" | python -m json.tool
+{ "status": "success",
+  "data": {
+    "resultType": "streams",
+    "result": [
+      { "stream": {"container": "grafana", "env": "dev", "job": "docker"},
+        "values": [
+          ["1773187961000000000", "logger=infra.usagestats ..."],
+          ["1773187958000000000", "logger=provisioning ..."] ] } ] } }
+
+[터미널(명령 프롬프트)]
+PS D:\...\02_loki> curl.exe -s -G http://localhost:3100/loki/api/v1/query `
+>>   --data-urlencode 'query=sum by (container) (count_over_time({job="docker"}[5m]))' `
+>>   | python -m json.tool
+{ "status": "success",
+  "data": {
+    "resultType": "vector",
+    "result": [
+      {"metric": {"container": "grafana"}, "value": [1773188040, "214"]},
+      {"metric": {"container": "loki"},    "value": [1773188040, "88"]},
+      {"metric": {"container": "alloy"},   "value": [1773188040, "37"]},
+      {"metric": {"container": "jaeger"},  "value": [1773188040, "12"]} ] } }
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> python ch04\03_analysis\make_sample_logs.py
+access.log      120줄 생성
+infer.jsonl      80줄 생성
+kernel.log        6줄 생성
+샘플 로그 준비 완료 -> /tmp/v4work/logs
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> Get-Content logs\access.log -Head 3
+10.0.1.20 - - [11/Mar/2026:09:12:00 +0900] "POST /v1/chat HTTP/1.1" 200 1098 628
+10.0.1.21 - - [11/Mar/2026:09:12:00 +0900] "POST /v1/embed HTTP/1.1" 200 1763 303
+10.0.1.22 - - [11/Mar/2026:09:12:01 +0900] "POST /v1/chat HTTP/1.1" 200 1222 515
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> python ch04\03_analysis\analyze_access.py
+총 요청 수 : 120
+
+[상태 코드 분포]
+  200   108건 ( 90.0%) ####################################
+  500    12건 ( 10.0%) ####
+
+[실패가 몰린 경로]
+  /v1/chat     12건
+
+[오류가 발생한 시각]
+  09:12:36  500=1  200=1
+  09:12:37  500=2  200=0
+   ... (중간 생략)
+  09:12:45  500=2  200=0
+  09:12:46  500=1  200=1
+
+[3초를 넘긴 요청 상위 5건]
+  09:12:40  /v1/chat    5169ms
+  09:12:45  /v1/chat    5107ms
+  09:12:36  /v1/chat    5059ms
+  09:12:46  /v1/chat    4994ms
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> docker logs ai-infer --tail 10
+2026-03-11 09:12:38,412 ERROR ai.infer 추론 실패 req=A317
+Traceback (most recent call last):
+  File "/app/service/infer.py", line 88, in generate
+    output = self.model.generate(**inputs, max_new_tokens=256)
+  ... (라이브러리 내부 호출 생략)
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.20 GiB.
+  GPU 0 has a total capacity of 23.68 GiB of which 1.12 GiB is free.
+  Of the allocated memory 21.40 GiB is allocated by PyTorch.
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> python ch04\03_analysis\analyze_infer.py
+전체 추론 건수 : 80
+  성공 76건 / 실패 4건 (실패율 5.0%)
+
+[응답 시간 분포 (ms)]
+  평균  1389.9 / 중앙값  1018 / p90  4330 / p95  4751 / 최대  5167
+
+[GPU 메모리 사용량 (MB)]
+  성공 요청 평균   13212
+  실패 요청 평균   22146
+
+[실패한 요청의 trace_id]
+  09:12:38  a1b2c3d4e5f60711   4751ms  추론 실패 - CUDA out of memory
+   ... (2건 생략)
+  09:12:45  a1b2c3d4e5f60710   4906ms  추론 실패 - CUDA out of memory
+
+[초당 토큰 생성 속도]
+  가장 느림   15.8 tok/s (09:12:24) / 가장 빠름 1087.9 tok/s (09:12:58)
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> python ch04\03_analysis\gpu_scan.py
+검사한 줄 수 : 6
+찾은 장애 신호 : 4 건
+
+시각                   종류        장치           의미
+--------------------------------------------------------------------------------
+2026-03-11T09:12:31  Xid 63    0000:17:00   행 리매핑 실패 (불량 구역 대체 실패)
+2026-03-11T09:12:34  Xid 48    0000:17:00   이중 비트 ECC 오류 (메모리 칩 손상)
+2026-03-11T09:12:41  OOM Kill  -            메모리 부족으로 프로세스 강제 종료
+2026-03-11T09:12:48  Bus Drop  -            GPU 무응답 (노드 즉시 격리)
+
+판정 : 하드웨어 교체 검토 대상
+   - 2026-03-11T09:12:31 Xid 63
+   - 2026-03-11T09:12:34 Xid 48
+   - 2026-03-11T09:12:48 Bus Drop
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> python ch04\03_analysis\root_cause.py
+==============================================================
+  장애 타임라인 — 세 로그를 하나의 시간축에 합쳤다
+==============================================================
+── 09:12:31  [커널로그] NVRM: Xid (PCI:0000:17:00): 63, Row Rema
+── 09:12:34  [커널로그] NVRM: Xid (PCI:0000:17:00): 48, Double B
+── 09:12:36  [접근로그] 500 /v1/chat 5059ms
+── 09:12:38  [접근로그] 500 /v1/chat 4120ms
+   09:12:38  [추론로그] 추론 실패 - CUDA out of memory (GPU 21205MB)
+   ... (중간 생략)
+   09:12:45  [추론로그] 추론 실패 - CUDA out of memory (GPU 21330MB)
+── 09:12:46  [접근로그] 500 /v1/chat 4994ms
+── 09:12:48  [커널로그] NVRM: GPU 0000:17:00 has fallen off the 
+==============================================================
+가장 먼저 기록된 쪽 :
+   09:12:31  커널로그
+   09:12:36  접근로그
+   09:12:38  추론로그
+→ 커널이 먼저 울었다면 원인은 코드가 아니라 하드웨어 쪽이다.
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra\ch04\04_trace> python trace_model.py
+Trace ID : a1b2c3d4e5f60718a1b2c3d4e5f60718
+이름                   span_id            parent_id               시작      길이
+----------------------------------------------------------------------------
+POST /v1/chat        19a47e1e70bcc951   (root)                 0ms  4820ms
+auth.verify_token    5adfa480fc2f8bf3   19a47e1e70bcc951      10ms    18ms
+vector.search        3bd0068397c7aea5   19a47e1e70bcc951      40ms   640ms
+model.generate       90ff28dc4992f4f3   19a47e1e70bcc951     690ms  4050ms
+gpu.load_weights     8468461acbac55e2   90ff28dc4992f4f3     700ms  3100ms
+gpu.decode           222d2939821412e5   90ff28dc4992f4f3    3820ms   910ms
+response.build       1d25dd990495199f   19a47e1e70bcc951    4740ms    80ms
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra\ch04\04_trace> python propagate.py
+[1] ai-gateway
+    받은 헤더 : (없음 — 여기가 출발점이다)
+    trace_id  : 38b4e652e44da7f2370d9e260e271365 <- 끝까지 바뀌지 않는다
+    span_id   : 50a4a3a6d07f5c0c <- 새로 만든다
+    parent_id : (없음 = Root Span)
+    보낼 헤더 : 00-38b4e652e44da7f2370d9e260e271365-50a4a3a6d07f5c0c-01
+
+   ... (2번째 서비스 생략)
+[3] gpu-worker
+    받은 헤더 : 00-38b4e652e44da7f2370d9e260e271365-332f8b1224083fd2-01
+    trace_id  : 38b4e652e44da7f2370d9e260e271365 <- 끝까지 바뀌지 않는다
+    span_id   : 2b902f8911e81818 <- 새로 만든다
+    parent_id : 332f8b1224083fd2
+
+세 서비스의 Span은 trace_id 가 같으므로
+Jaeger가 나중에 하나의 Trace로 조립할 수 있다.
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra\ch04\04_trace> python waterfall.py
+Trace 폭포수 그래프  (전체 4820ms, 한 칸 = 약 120ms)
+--------------------------------------------------------------------------------
+POST /v1/chat         |========================================|  4820ms 100.0%
+  auth.verify_token   |=                                       |    18ms   0.4%
+  vector.search       |=====                                   |   640ms  13.3%
+  model.generate      |     ================================== |  4050ms  84.0%
+    gpu.load_weights  |     ==========================         |  3100ms  64.3%
+    gpu.decode        |                               ======== |   910ms  18.9%
+  response.build      |                                       =|    80ms   1.7%
+--------------------------------------------------------------------------------
+
+자기 시간(self time) — 그 구간이 '스스로' 쓴 시간
+  gpu.load_weights      3100ms #########################
+  gpu.decode             910ms #######
+  vector.search          640ms #####
+  response.build          80ms   / model.generate 40ms
+  POST /v1/chat           32ms   / auth.verify_token 18ms
+
+병목 1순위 : gpu.load_weights (3100ms, 전체의 64%)
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> cd ch04\05_otel
+PS D:\ai_infra\ch04\05_otel> python -m venv .venv
+PS D:\ai_infra\ch04\05_otel> .\.venv\Scripts\Activate.ps1
+(.venv) PS D:\ai_infra\ch04\05_otel> python --version
+Python 3.13.1
+
+[터미널(명령 프롬프트)]
+(.venv) PS D:\...\05_otel> pip install -r requirements.txt
+Collecting fastapi==0.115.6
+  Downloading fastapi-0.115.6-py3-none-any.whl (94 kB)
+Collecting opentelemetry-sdk==1.29.0
+  Downloading opentelemetry_sdk-1.29.0-py3-none-any.whl (118 kB)
+  ... (중간 생략)
+Successfully installed fastapi-0.115.6 opentelemetry-api-1.29.0
+  opentelemetry-sdk-1.29.0 opentelemetry-exporter-otlp-proto-http-1.29.0
+  opentelemetry-instrumentation-fastapi-0.50b0 requests-2.32.3 ...
+
+[터미널(명령 프롬프트)]
+(.venv) PS D:\...\05_otel> pip list | Select-String opentelemetry
+opentelemetry-api                        1.29.0
+opentelemetry-exporter-otlp-proto-http   1.29.0
+opentelemetry-instrumentation            0.50b0
+opentelemetry-instrumentation-asgi       0.50b0
+opentelemetry-instrumentation-fastapi    0.50b0
+opentelemetry-sdk                        1.29.0
+opentelemetry-semantic-conventions       0.50b0
+opentelemetry-util-http                  0.50b0
+
+[터미널(명령 프롬프트)]
+(.venv) PS D:\...\05_otel> uvicorn app:app --port 8000
+INFO:     Started server process [14820]
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+
+[터미널(명령 프롬프트)]
+(.venv) PS D:\...\05_otel> python client.py
+[ 1]  742ms  tokens=118  trace_id=4f1c8a3b92d60e75
+[ 2] 1264ms  tokens=241  trace_id=b73e05c1aa48f920
+[ 3]  598ms  tokens= 87  trace_id=1d9042f7c3b5e816
+   ... (중간 생략)
+[30]  886ms  tokens=152  trace_id=c04b7f12e8a36d9e
+
+성공 30건 / 실패 0건
+
+[터미널(명령 프롬프트)]
+PS D:\ai_infra> curl.exe -s http://localhost:16686/api/services
+{"data":["ai-infer","jaeger-all-in-one"],"total":2,"limit":0,"offset":0}
+
+PS D:\ai_infra> docker logs jaeger --tail 3
+{"level":"info","ts":1773188102.41,"msg":"Starting GRPC server","port":4317}
+{"level":"info","ts":1773188102.42,"msg":"Starting HTTP server","port":4318}
+{"level":"info","ts":1773188102.44,"msg":"Health Check state change",
+ "status":"ready"}
+
+[터미널(명령 프롬프트)]
+PS D:\...\05_otel> curl.exe -s -G http://localhost:16686/api/traces `
+>>   --data-urlencode "service=ai-infer" `
+>>   --data-urlencode "limit=40" `
+>>   --data-urlencode "lookback=1h" -o traces.json
+
+PS D:\...\05_otel> python -c "import json;print(len(json.load(open('traces.json'))['data']))"
+40
+
+[터미널(명령 프롬프트)]
+(.venv) PS D:\...\05_otel> python trace_report.py
+불러온 Trace 수 : 40
+
+[요청 전체 응답 시간 (ms)]
+  평균 2516.3 / p50 2550.0 / p95 3915.0 / 최대 3986.0
+  오류 표시가 붙은 Span 4개
+
+[작업별 '자기 시간' — 그 구간이 스스로 쓴 시간]
+  작업 이름                   건수     평균ms    p95ms      총합ms
+  --------------------------------------------------------
+  gpu.load_weights        40   1513.2   2439.4   60527.2
+  gpu.decode              40    702.7   1360.8   28106.8
+  vector.search           40    235.6    392.0    9422.0
+  POST /v1/chat           40     45.3     98.0    1811.0
+  auth.verify_token       40     17.8     29.0     712.0
+  model.generate          40      2.0      2.0      80.0
+
+개선 우선순위 1위 : gpu.load_weights
+  전체 응답 시간의 60% 를 차지한다. 절반으로 줄이면
+  평균이 2516ms -> 1760ms 가 된다.
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\02_slo\slo_table.py
+     목표 가용률 |      1일 |      1주 |     30일 |     90일 |      1년
+----------------------------------------------------------------
+     99.00% |   14.4분 |   1.7시간 |   7.2시간 |  21.6시간 |    3.6일
+     99.50% |    7.2분 |   50.4분 |   3.6시간 |  10.8시간 |    1.8일
+     99.90% |    1.4분 |   10.1분 |   43.2분 |   2.2시간 |   8.8시간
+     99.95% |     43초 |    5.0분 |   21.6분 |   1.1시간 |   4.4시간
+     99.99% |      9초 |    1.0분 |    4.3분 |   13.0분 |   52.6분
+
+※ 표의 값은 '그만큼 멈춰도 목표를 지킨다'는 뜻이지
+   '그만큼 멈춰도 된다'는 뜻이 아니다.
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\02_slo\error_budget.py
+[Error Budget 현황]  기준일 2026-12-07
+  SLO 목표 성공률 : 99.900 %
+  한 달 예상 요청 :   12,000,000 건
+  허용 실패 건수  :       12,000 건
+----------------------------------------------
+  누적 요청       :    2,737,000 건
+  누적 실패       :        3,020 건
+  실측 SLI        :      99.8897 %
+----------------------------------------------
+  예산 사용률     :         25.2 %
+  남은 예산       :        8,980 건
+  판정            : 정상 — 새 기능 배포를 계속한다
+
+날짜   |     요청 |  실패 | 일 성공률 | 예산 소비
+----------------------------------------------------
+12-01  |  420,000 |   180 |   99.957% |     1.5%
+12-02  |  435,000 |   210 |   99.952% |     1.8%
+12-03  |  410,000 | 1,950 |   99.524% |    16.3%
+12-04  |  428,000 |   260 |   99.939% |     2.2%
+12-05  |  441,000 |   190 |   99.957% |     1.6%
+12-06  |  305,000 |   120 |   99.961% |     1.0%
+12-07  |  298,000 |   110 |   99.963% |     0.9%
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\03_metrics\availability.py
+기간 : 30일 (43,200 분)
+--------------------------------------------------
+[시간 기준]
+  정지 시간    : 124 분
+  가용성       : 99.7130 %
+
+[요청 기준]
+  실패한 요청  : 17,005 건
+  가용성       : 99.8583 %
+--------------------------------------------------
+시간 기준 SLO 99.9% → 미달
+요청 기준 SLO 99.9% → 미달
+
+[장애별 기여도]
+구간             정지(분)  실패 요청   요청 기준 비중
+12-03 14:12          29      8,410        0.070 %
+12-16 02:05          33      1,155        0.010 %
+12-21 21:10          62      7,440        0.062 %
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\03_metrics\latency_stat.py
+표본 수 : 2000 건
+----------------------------------------
+평균      :    454.4 ms
+p50      :    365.5 ms
+p90      :    509.9 ms
+p95      :    930.3 ms
+p99      :   3477.5 ms
+p99.9    :   8094.9 ms
+최대      :   8675.3 ms
+----------------------------------------
+1초 이내 비율 : 95.40 %  (목표 95.00 %)
+판정          : 충족
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\04_incident\severity.py
+상황                    실패율    지연 등급 접수분  복구분
+----------------------------------------------------------
+추론 API 전면 불능     100.00%   1.0배   S1      5      30
+GPU 2대 중 1대 정지     62.00%   4.0배   S1      5      30
+응답이 평소의 12배       0.30%  12.0배   S1      5      30
+일부 지역 요청 실패     14.00%   1.2배   S2     15     120
+특정 기능만 오류         2.50%   1.1배   S3     60    1440
+로그 수집기 중단         0.00%   1.0배   S4   1440   10080
+기록 유실 발생           0.10%   1.0배   S1      5      30
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\05_auto\checklist.py
+[정기 점검] 2026-12-02 10:55:53  대상 전체
+--------------------------------------------------------------
+일간   디스크 여유           정상      0.0ms  사용률 5.0 % (여유 31.6 GB)
+일간   서비스 포트 열림        정상      5.5ms  127.0.0.1:8008 접속 가능
+일간   점검 로그 보관         정상      0.3ms  폴더 준비됨, 기존 기록 0건
+주간   파이썬 버전           정상      0.0ms  python 3.13.18
+월간   호스트 정보 기록        정상      0.0ms  vm / Linux 6.18.44
+--------------------------------------------------------------
+점검 5건 / 이상 0건 → check_20261202.json
+
+PS C:\ai_ops> python ch05\05_auto\checklist.py 일간
+[정기 점검] 2026-12-02 10:56:02  대상 일간
+  (일간 항목 3건만 실행)
+점검 3건 / 이상 0건 → check_20261202.json
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> schtasks /create /tn "AI일일점검" ^
+  /tr "python C:\ai_ops\ch05\05_auto\checklist.py 일간" ^
+  /sc daily /st 07:00
+성공: 예약된 작업 "AI일일점검"이(가) 생성되었습니다.
+
+PS C:\ai_ops> schtasks /query /tn "AI일일점검"
+폴더: \
+작업 이름       다음 실행 시간        상태
+AI일일점검      2026-12-03 오전 7:00:00  준비
+
+[터미널(명령 프롬프트)]
+# 터미널 1 — 가짜 서비스 실행 (이 창은 그대로 둔다)
+PS C:\ai_ops> python ch05\05_auto\mock_api.py
+가짜 AI 서비스 시작 — http://127.0.0.1:8008/health
+
+# 터미널 2 — 상태 점검 실행
+PS C:\ai_ops> python ch05\05_auto\health_check.py
+[서비스 상태 점검] 2026-12-02 10:53:42
+--------------------------------------------------------
+생존(/health)     7 ms       정상  ok
+오류율            0.046 %    정상  기준 0.100 % 미만
+p95_latency_ms    614.2      정상  기준 1000.0 미만
+gpu_util_pct      86.2       정상  기준 90.0 미만
+디스크 사용률     5.0 %      정상  기준 80.0 % 미만
+--------------------------------------------------------
+판정 : 모든 항목 정상
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\05_auto\health_check.py
+[서비스 상태 점검] 2026-12-02 10:54:29
+--------------------------------------------------------
+생존(/health)     11 ms      이상  [Errno 111] Connection refused
+지표(/metrics)    -          이상  수집 실패
+디스크 사용률     5.0 %      정상  기준 80.0 % 미만
+--------------------------------------------------------
+판정 : 이상 2건 — 생존(/health), 지표(/metrics)
+
+[터미널(명령 프롬프트)]
+# 터미널 1 — 알림 수신 서버
+PS C:\ai_ops> python ch05\05_auto\mock_hook.py
+가짜 알림 수신 서버 시작 — http://127.0.0.1:9009/hook
+# 터미널 3 — 서비스가 떠 있을 때
+PS C:\ai_ops> python ch05\05_auto\notifier.py
+[알림 판정] 점검 5건 중 이상 0건
+  이상 없음 — 알림을 보내지 않는다
+
+# 터미널 2의 가짜 서비스를 Ctrl+C로 멈춘 뒤
+PS C:\ai_ops> python ch05\05_auto\notifier.py
+[알림 판정] 점검 3건 중 이상 2건
+  [전송] 생존(/health) → oncall-urgent (S1)
+  [전송] 지표(/metrics) → oncall-urgent (S2)
+  전송 2건, 억제 0건
+
+# 곧바로 다시 실행하면
+PS C:\ai_ops> python ch05\05_auto\notifier.py
+[알림 판정] 점검 3건 중 이상 2건
+  [억제] 생존(/health) — 30분 안에 이미 보냈다
+  [억제] 지표(/metrics) — 30분 안에 이미 보냈다
+  전송 0건, 억제 2건
+
+[터미널(명령 프롬프트)]
+====================================================
+[알림 도착] 10:54:29
+  채널 : oncall-urgent
+  제목 : [S1] 생존(/health) 이상
+       측정값 : 11 ms
+       판정기준 : [Errno 111] Connection refused
+       시각 : 2026-12-02 10:54:29
+====================================================
+[알림 도착] 10:54:29
+  채널 : oncall-urgent
+  제목 : [S2] 지표(/metrics) 이상
+       측정값 : -
+       판정기준 : 수집 실패
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\05_auto\incident_db.py
+[장애 이력]  모두 4건
+--------------------------------------------------------------------
+번호                등급  복구(분)  예산(건)  제목
+INC-2026-1203-01   S1        29      1950  추론 API 전면 실패
+INC-2026-1216-01   S2        33       620  로그 디스크 가득 차 기록 실패
+INC-2026-1209-01   S3        85       180  p95 응답 시간 2초 초과
+INC-2026-1221-01   S4        62         0  지표 수집기 1시간 중단
+
+[등급별 통계]
+등급  건수   평균 복구 시간(MTTR)
+------------------------------------
+S1      1건          29.0 분
+S2      1건          33.0 분
+S3      1건          85.0 분
+S4      1건          62.0 분
+
+이번 달 장애로 태운 오류 예산 : 2,750 건
+
+[터미널(명령 프롬프트)]
+PS C:\ai_ops> python ch05\05_auto\ops_report.py
+[보고서 생성] ops_report_202612.md
+  줄 수 : 44
+  크기  : 1413 바이트
+----------------------------------------------
+# AI 서비스 월간 운영 보고서
+
+- 작성일 : 2026-12-02
+- 대상 기간 : 2026-12-01 ~ 2026-12-31
+- 작성자 : 운영팀 (자동 생성)
+
+## 1. SLO 달성 현황
+
+| 구분 | 지표(SLI) | 목표 | 실측 | 판정 |
+|---|---|---|---|---|
+| 가용성 | 성공 응답 비율 | 99.90% | 99.8897% | 미달 |
+| 지연 | 1초 이내 응답 비율 | 95.00% | 95.4000% | 달성 |
+| 품질 | 답변 생성 성공 비율 | 99.50% | 99.6200% | 달성 |
+
+## 2. 오류 예산(Error Budget)
+
+  ... (이하 생략)
+
+[터미널(명령 프롬프트)]
+D:\aiops> python ch06\01_intro\env_check.py
+==============================================
+ AIOps 실습 환경 점검
+==============================================
+운영체제 : Windows 11
+파이썬 : 3.13.1  (적합)
+필수 라이브러리 :
+  [X] pandas       -        [X] numpy        -
+  [X] sklearn      -        [X] matplotlib   -
+==============================================
+점검 결과 : 빠진 항목이 있다. pip install 로 설치한다.
+
+[터미널(명령 프롬프트)]
+D:\aiops> python -m venv .venv
+D:\aiops> .venv\Scripts\activate
+(.venv) D:\aiops> python -V
+Python 3.13.1
+(.venv) D:\aiops> where python
+D:\aiops\.venv\Scripts\python.exe
+C:\Users\user\...\Python313\python.exe
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops> pip install pandas numpy scikit-learn matplotlib
+Collecting pandas
+  Downloading pandas-3.0.5-cp313-cp313-win_amd64.whl (11.4 MB)
+Collecting numpy
+  Downloading numpy-2.5.3-cp313-cp313-win_amd64.whl (12.9 MB)
+  (scikit-learn, matplotlib 도 차례로 내려받는다)
+Installing collected packages: pytz, tzdata, numpy, scipy,    joblib, pillow, python-dateutil, pandas, scikit-learn, ...
+Successfully installed matplotlib-3.11.2 numpy-2.5.3
+    pandas-3.0.5 scikit-learn-1.9.1 scipy-1.17.0
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops> python ch06\01_intro\env_check.py
+파이썬 : 3.13.1  (적합)
+필수 라이브러리 :
+  [O] pandas       3.0.5      [O] numpy        2.5.3
+  [O] sklearn      1.9.1      [O] matplotlib   3.11.2
+점검 결과 : 모두 준비되었다. 6.2절로 넘어가도 된다.
+(.venv) D:\aiops> pip freeze > requirements.txt
+(.venv) D:\aiops> type requirements.txt
+matplotlib==3.11.2
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops> cd ch06\02_data
+(.venv) ...02_data> mkdir data
+(.venv) ...02_data> python make_metrics.py
+생성 완료 : data/metrics.csv  1440행
+이상 구간  : 39개
+                 ts  cpu   mem  resp_ms  label
+2026-04-01 00:00:00 3.72 45.52    126.9      0
+2026-04-01 00:01:00 5.62 45.72    136.7      0
+2026-04-01 00:02:00 0.50 48.06    105.2      0
+
+[터미널(명령 프롬프트)]
+(.venv) ...02_data> python make_log.py
+생성 완료 : data/app.log  8000줄
+  INFO    7205줄
+  WARN     550줄
+  ERROR    245줄
+(.venv) ...02_data> powershell -c "gc data\app.log -Head 2"
+2026-04-01 00:00:10 INFO  /api/predict took=234ms request completed
+2026-04-01 00:00:25 INFO  /api/health took=113ms request completed
+
+[터미널(명령 프롬프트)]
+(.venv) ...02_data> python log_analyze.py
+읽은 줄 수 : 8000
+해석 성공  : 8000줄
+[레벨별 집계]
+         건수    평균ms  최대ms
+ERROR   245   231.4   419
+INFO   7205   215.8   419
+WARN    550  1114.0  1317
+[경로별 오류 건수]
+/api/predict    74     /api/upload     68
+/api/login      52     /api/health     51
+[시간대별 오류 상위 3개]
+2026-04-01 00:00:00    20
+2026-04-01 21:00:00    15
+2026-04-01 05:00:00    14
+
+[터미널(명령 프롬프트)]
+(.venv) ...02_data> python metric_stats.py
+배열 모양 : (1440,)  자료형 : float64
+[CPU 기초 통계]
+  평균     :  19.43 %      최솟값   :   0.50 %
+  표준편차 :  14.12 %      최댓값   :  95.79 %
+[CPU 분위수]
+  p50 :  18.35 %      p90 :  32.04 %
+  p95 :  33.92 %      p99 :  81.60 %
+60% 초과 : 37개 (2.57%)
+CPU·메모리 상관계수 : 0.937
+가장 급히 오른 지점 : 19:40  +59.84%p
+
+[터미널(명령 프롬프트)]
+(.venv) ...02_data> python preprocess.py
+원본        : 1440행
+흠집 추가   : 1445행  결측 60개
+중복 제거   : 1440행
+보간 후 결측: 0개
+5분 평균    : 288행
+[전처리 결과 앞 3행]
+                      cpu  ma20   sd20  cpu_norm
+ts
+2026-04-01 00:00:00  3.72  3.72  0.000     0.034
+2026-04-01 00:01:00  5.62  4.67  1.344     0.054
+2026-04-01 00:02:00  0.50  3.28  2.588     0.000
+
+[터미널(명령 프롬프트)]
+(.venv) ...02_data> python plot_metrics.py
+저장 완료 : data/metrics_plot.png
+이상 점 개수 : 39개 / 전체 1440개
+(.venv) ...02_data> dir data
+ 2026-04-01  10:52           128,333 metrics_plot.png
+ 2026-04-01  10:51            86,412 metrics.csv
+ 2026-04-01  10:52           112,905 metrics_clean.csv
+ 2026-04-01  10:51           632,810 app.log
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\03_rule> python t_static.py
+[등급별 개수]
+grade
+OK      1401
+WARN      10
+CRIT      29
+초과 39개 중 3회 연속 33개
+맞춤 33 / 놓침 6 / 헛경보 0
+[경보 발생 시각]
+  07:02  CPU  75.2%  CRIT
+  13:22  CPU  81.7%  CRIT
+  19:42  CPU  58.7%  WARN
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\03_rule> python t_moving.py
+[07:00 급등 전후]
+                       cpu  sma10  sma60  ema10  resid
+ts
+2026-04-01 06:59:00  22.38  20.38  19.48  20.68   2.00
+2026-04-01 07:00:00  78.15  26.28  20.50  31.13  51.87
+2026-04-01 07:01:00  83.68  32.55  21.54  40.68  51.13
+2026-04-01 07:02:00  75.20  38.22  22.55  46.96  36.98
+2026-04-01 07:03:00  76.05  43.79  23.56  52.25  32.26
+  창  5분 : 표준편차 13.56  최댓값  88.6%
+  창 10분 : 표준편차 13.14  최댓값  87.0%
+  창 60분 : 표준편차 11.41  최댓값  48.1%
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\03_rule> python t_sigma.py
+이동 밴드 이탈 27개 / 고정 기준 이탈 37개
+  이동 밴드 : 맞춤 18  헛경보  9  재현율  46.2%
+  고정 기준 : 맞춤 37  헛경보  0  재현율  94.9%
+  K=2.0  이탈  79  맞춤 32  헛경보  47
+  K=3.0  이탈  23  맞춤 18  헛경보   5
+  K=4.0  이탈  12  맞춤 12  헛경보   0
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\03_rule> python t_zscore.py
+평균 19.43 표준편차 14.12 / 중앙값 18.35 MAD 9.79
+[Z-Score 상위 3개]
+                       cpu     z    mz  label
+ts
+2026-04-01 13:21:00  95.79  5.41  5.34      1
+2026-04-01 13:36:00  94.34  5.30  5.24      1
+2026-04-01 13:25:00  92.68  5.19  5.12      1
+Z-Score |점수|>=3.0 : 판정  37  맞춤 37  헛경보  0  재현율  94.9%
+수정 Z |점수|>=3.0 : 판정  37  맞춤 37  헛경보  0  재현율  94.9%
+이동 Z-Score 판정 27개  최댓값 19.93
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\03_rule> python t_combine.py
+[등급별 개수]
+level
+OK        1401
+NOTICE       2
+WARN         8
+CRIT        29
+경보 28  맞춤 28  헛경보 0  재현율 71.8%
+[점수 상위 3개]
+                     cpu_rule  mem_rule  score level   cpu   mem
+ts
+2026-04-01 07:00:00         2         1      6  CRIT  78.2  76.6
+2026-04-01 07:01:00         2         1      6  CRIT  83.7  79.3
+2026-04-01 13:21:00         2         1      6  CRIT  95.8  78.9
+저장 완료 : data/detect_rule.csv
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\04_ml> python ml_iforest.py
+입력 모양 : (1440, 3)  (행 1440, 특성 3)
+나무 개수 : 200개
+이상 판정 44개  맞춤 39/39  헛경보 5  재현율 100.0%
+[이상 점수 상위 3개]
+                       cpu    mem  resp_ms  if_score  label
+ts
+2026-04-01 13:36:00  94.34  78.55    563.5     0.785      1
+2026-04-01 13:21:00  95.79  78.92    497.0     0.774      1
+2026-04-01 13:25:00  92.68  80.05    483.2     0.769      1
+[contamination 값 비교]
+  c=0.01  판정  15  맞춤 15  헛경보   0
+  c=0.03  판정  44  맞춤 39  헛경보   5
+  c=0.05  판정  72  맞춤 39  헛경보  33
+저장 완료 : data/detect_iforest.csv
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\04_ml> python ml_ocsvm.py
+표준화 후 평균 -0.000000  표준편차 1.0000
+학습 자료 1401행 / 지지 벡터 33개
+이상 판정 65  맞춤 39/39  헛경보 26  재현율 100.0%
+저장 완료 : data/detect_ocsvm.csv
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\04_ml> python ml_autoencoder.py
+학습 자료 (1401, 3)  은닉층 2개
+  epoch  100  복원 오차(MSE) 0.021526
+  epoch  200  복원 오차(MSE) 0.014233
+  epoch  300  복원 오차(MSE) 0.012013
+  epoch  400  복원 오차(MSE) 0.011206
+임계치 0.037649 / 판정 53  맞춤 39/39  헛경보 14
+[정상·이상 평균 복원 오차]
+       count     mean      max
+label
+0       1401  0.01120  0.06571
+1         39  0.30635  0.53056
+저장 완료 : data/detect_ae.csv
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\04_ml> python ml_evaluate.py
+[IForest 혼동 행렬]
+  정상→정상(TN)  1396   정상→이상(FP)   5
+  이상→정상(FN)     0   이상→이상(TP)  39
+[방법별 성적]
+방법              정밀도      재현율      F1     헛경보
+규칙+Z         100.0%    71.8%   0.836       0
+IForest       88.6%   100.0%   0.940       5
+OCSVM         60.0%   100.0%   0.750      26
+오토인코더         73.6%   100.0%   0.848      14
+[ROC-AUC]
+  IForest    1.0000
+  OCSVM      1.0000
+  오토인코더      1.0000
+
+[터미널(명령 프롬프트)]
+(.venv) D:\aiops\ch06\05_aiops> python event_collect.py
+수집 이벤트 : 703건  →  events\events.jsonl
+slow_response    429
+app_error        245
+cpu_high          29
+{
+  "event_id": "log-20260401000108-app_error",
+  "occurred_at": "2026-04-01T00:01:08",
+  "source": "log",
+  "kind": "app_error",
+  "target": "/api/health",
+  "value": 389.0,
+  "message": "업스트림 연결 실패"
+}
+
+[터미널(명령 프롬프트)]
+(.venv) ...05_aiops> python event_classify.py
+분류 대상 : 703건
+severity
+P1    245
+P2     29
+P3    429
+묶음 497개 / 집중 발생 3개
+   target     kind severity         occurred_at  count  is_burst
+ai-app-01 cpu_high       P2 2026-04-01 13:20:00     10      True
+ai-app-01 cpu_high       P2 2026-04-01 07:00:00      8      True
+ai-app-01 cpu_high       P2 2026-04-01 13:30:00      8      True
+저장 완료 : events/classified.csv
+
+[터미널(명령 프롬프트)]
+(.venv) ...05_aiops> python notifier.py
+대상 이벤트 : metric-20260401070000-cpu_high
+보낼 차례인가 : True
+  [연습] 전송 안 함 → {"text": "[P2] ai-app-01 cpu_high", "color": "warning",  ...
+웹훅 결과 : dry-run
+다시 보낼까 : False (식은 시간 안)
+
+[터미널(명령 프롬프트)]
+(.venv) ...05_aiops> python recovery.py
+[ai-api] 복구 절차 시작 (연습 모드)
+  1차 : 포트 False / 점검 False → 재시작
+  [연습] 실행하지 않음 : sc stop AiOpsApi
+  [연습] 실행하지 않음 : sc start AiOpsApi
+  결과 : 복구 실패  {'attempt': 1, 'port': False, 'health': False, 'restart': 'dry-run'}
+[nginx] 복구 절차 시작 (연습 모드)
+  1차 : 포트 False / 점검 None → 재시작
+  [연습] 실행하지 않음 : sc stop nginx
+  [연습] 실행하지 않음 : sc start nginx
+  결과 : 복구 실패  {'attempt': 1, 'port': False, 'health': None, 'restart': 'dry-run'}
+
+[터미널(명령 프롬프트)]
+(.venv) ...05_aiops> python recovery_log.py
+기록 : metric-20260401070000-cpu_high
+기록 : log-20260401132100-app_error
+기록 : metric-20260401193900-cpu_high
+==================================================
+ AIOps 자동 복구 일일 보고서  (2026-04-01)
+==================================================
+ 복구 시도      : 3건
+ 복구 성공      : 2건 (66.7%)
+ 평균 복구 시간 : 22.1초
+--------------------------------------------------
+   P1 : 시도 1건 / 성공 1건
+   P2 : 시도 2건 / 성공 1건
+==================================================
+
+[터미널(명령 프롬프트)]
+(.venv) ...05_aiops> del events\sent.json events\recovery_log.csv
+(.venv) ...05_aiops> python aiops_run.py --limit 3
+[1/5] 수집 : 703건
+[2/5] 분류 : 긴급 274건 / 전체 703건
+  [연습] 전송 안 함 → {"text": "[P1] /api/health app_error", ...
+  1차 : 포트 False / 점검 False → 재시작
+  [연습] 실행하지 않음 : sc stop AiOpsApi
+  [연습] 전송 안 함 → {"text": "[P1] /api/predict app_error", ...
+  1차 : 포트 False / 점검 False → 재시작
+  [연습] 실행하지 않음 : sc stop AiOpsApi
+[3/5] 알림 : 3건   [4/5] 복구 : 3건
+[5/5] 기록 : events\recovery_log.csv
+처리 완료 3건 (연습 모드)
+ 복구 시도      : 3건
+ 복구 성공      : 0건 (0.0%)
+ 평균 복구 시간 : 0.0초
+

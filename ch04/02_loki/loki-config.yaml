@@ -1,0 +1,31 @@
+# 실습용 Loki 최소 설정 — 한 대짜리 단일 프로세스 모드
+auth_enabled: false                    # 실습이므로 인증을 끈다
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki                   # 모든 데이터의 기준 폴더
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks   # 압축된 로그 덩어리
+      rules_directory: /loki/rules
+  replication_factor: 1                # 서버가 한 대이므로 1
+  ring:
+    kvstore: { store: inmemory }
+schema_config:
+  configs:
+    - from: 2026-01-01                 # 오늘보다 과거 날짜여야 한다
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index: { prefix: index_, period: 24h }
+limits_config:
+  retention_period: 168h               # 7일 지나면 지운다
+  ingestion_rate_mb: 8                 # 초당 받아들일 양
+  max_label_names_per_series: 15       # 라벨 개수 상한
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true              # 이것을 켜야 삭제가 동작한다
+  delete_request_store: filesystem

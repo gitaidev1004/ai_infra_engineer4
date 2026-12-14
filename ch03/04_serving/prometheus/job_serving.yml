@@ -1,0 +1,9 @@
+  # 모델 서빙 API (기존 scrape_configs 아래에 추가)
+  - job_name: model-serving
+    metrics_path: /metrics        # 기본값이지만 분명히 적어 둔다
+    scrape_interval: 10s          # 서빙은 조금 더 자주 본다
+    static_configs:
+      - targets: ["serving:8000"]
+        labels:
+          service: fake-llm
+          env: dev

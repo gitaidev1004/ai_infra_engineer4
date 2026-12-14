@@ -1,0 +1,15 @@
+# 파일시스템별 사용률 — 가상 파일시스템은 제외
+100 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"}
+       / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"} * 100)
+
+# 디스크 읽기 / 쓰기 속도 (초당 바이트)
+rate(node_disk_read_bytes_total[5m])
+rate(node_disk_written_bytes_total[5m])
+
+# 24시간 뒤 가득 찰 파일시스템 찾기
+predict_linear(
+  node_filesystem_avail_bytes{fstype!~"tmpfs"}[6h], 24 * 3600) < 0
+
+# inode 사용률 — 작은 파일이 많을 때 주의
+100 - (node_filesystem_files_free{fstype!~"tmpfs"}
+       / node_filesystem_files{fstype!~"tmpfs"} * 100)

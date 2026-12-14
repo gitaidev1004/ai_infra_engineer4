@@ -1,0 +1,17 @@
+{
+  "receiver": "ai-ops-webhook",
+  "status": "firing",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "AI 서버 CPU 사용률 높음",
+        "instance": "ai-gpu-01",
+        "severity": "warning"
+      },
+      "annotations": { "summary": "CPU 사용률 80% 초과" },
+      "values": { "B": 93.4, "C": 1 }
+    }
+  ],
+  "commonLabels": { "severity": "warning" }
+}

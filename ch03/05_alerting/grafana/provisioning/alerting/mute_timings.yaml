@@ -1,0 +1,16 @@
+# 알림을 보내지 않을 시간대 정의
+apiVersion: 1
+muteTimes:
+  - orgId: 1
+    name: night-and-weekend
+    time_intervals:
+      - times:                    # 평일 밤 22시 ~ 자정
+          - { start_time: "22:00", end_time: "24:00" }
+        weekdays: ["monday:friday"]
+        location: Asia/Seoul
+      - times:                    # 평일 자정 ~ 아침 8시
+          - { start_time: "00:00", end_time: "08:00" }
+        weekdays: ["monday:friday"]
+        location: Asia/Seoul
+      - weekdays: ["saturday", "sunday"]   # 주말 전체
+        location: Asia/Seoul

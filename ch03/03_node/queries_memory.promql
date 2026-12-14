@@ -1,0 +1,9 @@
+# 지금 쓰고 있는 메모리 (바이트)
+node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes
+
+# 메모리 사용률 (퍼센트)
+(1 - node_memory_MemAvailable_bytes
+     / node_memory_MemTotal_bytes) * 100
+
+# 4시간 뒤 메모리가 바닥날지 예측
+predict_linear(node_memory_MemAvailable_bytes[1h], 4 * 3600) < 0

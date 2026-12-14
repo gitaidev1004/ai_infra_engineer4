@@ -1,0 +1,18 @@
+# GPU가 있는 서버에서만 사용하는 추가 설정
+services:
+  dcgm-exporter:
+    image: nvcr.io/nvidia/k8s/dcgm-exporter:3.3.9-3.6.1-ubuntu22.04
+    container_name: dcgm-exporter
+    ports:
+      - "9400:9400"
+    cap_add:
+      - SYS_ADMIN            # GPU 상태를 읽으려면 필요하다
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all     # 모든 GPU를 보이게 한다
+              capabilities: ["gpu"]
+    networks:
+      - obs-net

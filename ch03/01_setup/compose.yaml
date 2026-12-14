@@ -1,0 +1,43 @@
+# AI 관측 환경 — Grafana + Prometheus + node-exporter (docker compose up -d)
+services:
+  grafana:                       # 대시보드 화면 담당
+    image: grafana/grafana:11.4.0
+    container_name: grafana
+    ports:
+      - "3000:3000"              # 내 컴퓨터 3000 → 컨테이너 3000
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=aiops2026!
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks: [obs-net]
+    restart: unless-stopped
+    depends_on: [prometheus]
+  prometheus:                    # 메트릭 수집과 보관
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+    networks: [obs-net]
+    restart: unless-stopped
+  node-exporter:                 # 서버 자원 수치를 내보냄
+    image: prom/node-exporter:v1.8.2
+    container_name: node-exporter
+    ports: ["9100:9100"]
+    networks: [obs-net]
+    restart: unless-stopped
+volumes:
+  grafana-data:
+  prom-data:
+networks:
+  obs-net:
+    driver: bridge

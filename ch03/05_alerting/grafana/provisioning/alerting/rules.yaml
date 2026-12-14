@@ -1,0 +1,48 @@
+# Grafana 알림 규칙 프로비저닝
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: ai-infra-5m          # 평가 그룹 이름
+    folder: "AI 인프라"         # 규칙을 담을 폴더
+    interval: 1m               # 1분마다 평가
+    rules:
+      - uid: cpu-high-01
+        title: "AI 서버 CPU 사용률 높음"
+        condition: C           # 최종 판단에 쓸 단계
+        for: 5m                # 5분 연속일 때만 발화
+        data:
+          # A 단계: Prometheus 에서 값을 가져온다
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prom-main
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                100 - (avg by (instance) (rate(
+                node_cpu_seconds_total{mode="idle"}[5m])) * 100)
+          # B 단계: 여러 값을 하나로 줄인다
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              reducer: last
+              expression: A
+          # C 단계: 임계치와 비교한다 (gt = 초과)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [80] }
+        noDataState: Alerting  # 데이터가 없어도 발화
+        execErrState: Alerting
+        labels:
+          severity: warning
+          team: aiops
+        annotations:
+          summary: "{{ $labels.instance }} CPU 사용률 80% 초과"
+          description: "5분 이상 지속되었다. 프로세스를 확인한다."

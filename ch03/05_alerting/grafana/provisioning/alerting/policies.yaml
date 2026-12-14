@@ -1,0 +1,22 @@
+# 알림 정책(Notification Policy) 프로비저닝
+apiVersion: 1
+policies:
+  - orgId: 1
+    receiver: ai-ops-email      # 기본 정책이 보낼 곳
+    group_by: [grafana_folder, alertname, severity]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+    routes:
+      # 심각한 알림은 Webhook 으로도 보낸다
+      - receiver: ai-ops-webhook
+        object_matchers: [["severity", "=", "critical"]]
+        group_wait: 10s         # 더 빨리 보낸다
+        repeat_interval: 1h     # 더 자주 다시 알린다
+        continue: true          # 아래 정책도 계속 검사
+      # 개발 환경 알림은 밤과 주말에 멈춘다
+      - receiver: ai-ops-email
+        object_matchers: [["env", "=", "dev"]]
+        group_wait: 5m
+        repeat_interval: 24h
+        mute_time_intervals: [night-and-weekend]

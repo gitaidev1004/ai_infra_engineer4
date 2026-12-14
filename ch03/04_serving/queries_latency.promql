@@ -1,0 +1,12 @@
+# p95 응답시간 (초)
+histogram_quantile(0.95,
+  sum by (le) (rate(http_request_duration_seconds_bucket[5m])))
+
+# 엔드포인트별 p95 — le 와 endpoint 를 함께 남긴다
+histogram_quantile(0.95,
+  sum by (le, endpoint) (
+    rate(http_request_duration_seconds_bucket[5m])))
+
+# 1초 안에 끝난 요청의 비율 (SLO 달성률, 퍼센트)
+sum(rate(http_request_duration_seconds_bucket{le="1.0"}[5m]))
+  / sum(rate(http_request_duration_seconds_count[5m])) * 100
